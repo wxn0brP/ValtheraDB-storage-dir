@@ -1,6 +1,6 @@
 import { pathRepair } from "@wxn0brp/db-core/base/customFileCpu";
 import { VQueryT } from "@wxn0brp/db-core/types/query";
-import { matchObj } from "@wxn0brp/db-core/utils/process";
+import { resolveCompiledSearch } from "@wxn0brp/db-core/utils/compileQuery";
 import { createWriteStream, promises } from "fs";
 import { FileCpuOpts } from "../types";
 import { exists } from "../utils";
@@ -33,6 +33,7 @@ export async function remove(
 	const blocks = await readBlocks(sourceFile, opts);
 	if (!blocks) return removeStreaming(file, sourceFile, config, one, opts);
 
+	const matches = resolveCompiledSearch(config);
 	const delimiter = getDelimiterBuffer(opts);
 	const removed: any[] = [];
 	const out: Buffer[] = [];
@@ -48,7 +49,7 @@ export async function remove(
 
 		const data = opts.format.parse(trimmed, opts.opts);
 
-		if (!matchObj(config, data)) {
+		if (!matches(data)) {
 			out.push(raw);
 			continue;
 		}
@@ -80,6 +81,7 @@ async function removeStreaming(
 	one: boolean,
 	opts: FileCpuOpts,
 ) {
+	const matches = resolveCompiledSearch(config);
 	const delimiter = getDelimiter(opts);
 	const tmpFile = tmpPath(file);
 	const rl = createRL(sourceFile, delimiter);
@@ -100,7 +102,7 @@ async function removeStreaming(
 
 			const data = opts.format.parse(trimmed, opts.opts);
 
-			if (matchObj(config, data)) {
+			if (matches(data)) {
 				removed.push(data);
 				continue;
 			}

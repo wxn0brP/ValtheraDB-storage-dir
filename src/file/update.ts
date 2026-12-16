@@ -1,6 +1,9 @@
 import { pathRepair } from "@wxn0brp/db-core/base/customFileCpu";
 import { VQueryT } from "@wxn0brp/db-core/types/query";
-import { matchObj, updateObj } from "@wxn0brp/db-core/utils/process";
+import {
+	resolveCompiledSearch,
+	resolveCompiledUpdater,
+} from "@wxn0brp/db-core/utils/compileQuery";
 import { createWriteStream, promises } from "fs";
 import { FileCpuOpts } from "../types";
 import { exists } from "../utils";
@@ -33,6 +36,8 @@ export async function update(
 	const blocks = await readBlocks(sourceFile, opts);
 	if (!blocks) return updateStreaming(file, sourceFile, config, one, opts);
 
+	const matches = resolveCompiledSearch(config);
+	const apply = resolveCompiledUpdater(config);
 	const delimiter = getDelimiterBuffer(opts);
 	const updated: any[] = [];
 	const out: Buffer[] = [];
@@ -48,14 +53,14 @@ export async function update(
 
 		const data = opts.format.parse(trimmed, opts.opts);
 
-		if (!matchObj(config, data)) {
+		if (!matches(data)) {
 			out.push(raw);
 			continue;
 		}
 
-		const updatedObj = updateObj(config, data);
-		out.push(Buffer.from(opts.format.stringify(updatedObj, opts.opts)));
-		updated.push(updatedObj);
+		apply(data);
+		out.push(Buffer.from(opts.format.stringify(data, opts.opts)));
+		updated.push(data);
 
 		if (one) {
 			for (let j = i + 1; j < blocks.length; j++) {
@@ -82,6 +87,8 @@ async function updateStreaming(
 	one: boolean,
 	opts: FileCpuOpts,
 ) {
+	const matches = resolveCompiledSearch(config);
+	const apply = resolveCompiledUpdater(config);
 	const delimiter = getDelimiter(opts);
 	const tmpFile = tmpPath(file);
 	const rl = createRL(sourceFile, delimiter);
@@ -103,10 +110,10 @@ async function updateStreaming(
 			const data = opts.format.parse(trimmed, opts.opts);
 			let out = block;
 
-			if (matchObj(config, data)) {
-				const updatedObj = updateObj(config, data);
-				out = opts.format.stringify(updatedObj, opts.opts);
-				updated.push(updatedObj);
+			if (matches(data)) {
+				apply(data);
+				out = opts.format.stringify(data, opts.opts);
+				updated.push(data);
 			}
 
 			ws.write(out);

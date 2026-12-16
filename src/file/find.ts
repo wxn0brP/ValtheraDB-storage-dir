@@ -1,6 +1,7 @@
 import { pathRepair } from "@wxn0brp/db-core/base/customFileCpu";
 import { VQueryT } from "@wxn0brp/db-core/types/query";
-import { findObj } from "@wxn0brp/db-core/utils/process";
+import { resolveCompiledSearch } from "@wxn0brp/db-core/utils/compileQuery";
+import { updateFindObject } from "@wxn0brp/db-core/utils/projection";
 import { FileCpuOpts } from "../types";
 import { exists } from "../utils";
 import {
@@ -32,13 +33,17 @@ export async function find(
 	const blocks = await readBlocks(readFile, opts);
 	if (!blocks) return findStreaming(readFile, config, opts);
 
+	const matches = resolveCompiledSearch(config);
+	const findOpts = config.findOpts ?? {};
 	const results = [];
 	for (const raw of blocks) {
 		if (raw.length === 0) continue;
 		const block = raw.toString("utf8");
 		if (!block.trim()) continue;
 
-		const res = findObj(config, opts.format.parse(block, opts.opts));
+		const obj = opts.format.parse(block, opts.opts);
+		if (!matches(obj)) continue;
+		const res = updateFindObject(obj, findOpts);
 		if (res) results.push(res);
 	}
 	return results;
@@ -55,12 +60,16 @@ export async function findOne(
 	if (!(await exists(readFile))) return null;
 
 	const delimiter = getDelimiterBuffer(opts);
+	const matches = resolveCompiledSearch(config);
+	const findOpts = config.findOpts ?? {};
 	for await (const raw of scanRecords(readFile, delimiter)) {
 		if (raw.length === 0) continue;
 		const block = raw.toString("utf8");
 		if (!block.trim()) continue;
 
-		const res = findObj(config, opts.format.parse(block, opts.opts));
+		const obj = opts.format.parse(block, opts.opts);
+		if (!matches(obj)) continue;
+		const res = updateFindObject(obj, findOpts);
 		if (res) return res;
 	}
 	return null;
@@ -72,6 +81,8 @@ async function findStreaming(
 	opts: FileCpuOpts,
 ) {
 	const rl = createRL(readFile, getDelimiter(opts));
+	const matches = resolveCompiledSearch(config);
+	const findOpts = config.findOpts ?? {};
 	const results = [];
 	try {
 		for await (const block of rl) {
@@ -79,7 +90,9 @@ async function findStreaming(
 			const trimmed = block.trim();
 			if (!trimmed) continue;
 
-			const res = findObj(config, opts.format.parse(block, opts.opts));
+			const obj = opts.format.parse(block, opts.opts);
+			if (!matches(obj)) continue;
+			const res = updateFindObject(obj, findOpts);
 			if (res) results.push(res);
 		}
 	} finally {
