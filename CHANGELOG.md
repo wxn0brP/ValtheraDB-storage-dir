@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.130.1](https://github.com/wxn0brP/ValtheraDB-storage-dir/compare/v0.130.0...v0.130.1) (2026-12-16)
+
+
+### Features
+
+* bump core ([3ed8118](https://github.com/wxn0brP/ValtheraDB-storage-dir/commit/3ed81189a2ef2d8f9b543c6c598c99a8f0f60bec))
+
 ## [0.130.0](https://github.com/wxn0brP/ValtheraDB-storage-dir/compare/v0.121.0...v0.130.0) (2026-11-25)
 
 ## [0.121.0](https://github.com/wxn0brP/ValtheraDB-storage-dir/compare/v0.120.9...v0.121.0) (2026-11-19)
