@@ -18,6 +18,17 @@ export const vFileCpu: FileCpu = {
 		}
 		await appendFile(file, content);
 	},
+	addBulk: async (file: string, config: VQueryT.BulkAdd, opts: FileCpuOpts) => {
+		const content = config.datas
+			.map(data => opts.format.stringify(data, opts) + getDelimiter(opts))
+			.join("");
+		if (opts.journal?.isActive()) {
+			const stagingPath = await opts.journal.getOrCreateStaging(file);
+			await appendFile(stagingPath, content);
+			return;
+		}
+		await appendFile(file, content);
+	},
 	find,
 	findOne,
 	update,

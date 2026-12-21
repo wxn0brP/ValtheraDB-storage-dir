@@ -519,6 +519,11 @@ export class FileAdapter extends AdapterBase {
 
 		await addIdBulk(query, this);
 
+		if (typeof this.fileCpu.addBulk === "function") {
+			await this.fileCpu.addBulk(file, query, this._getOpts());
+			return datas;
+		}
+
 		const results = [];
 		for (const data of datas) {
 			const singleQuery: VQueryT.Add = {
